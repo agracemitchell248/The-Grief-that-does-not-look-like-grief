@@ -491,8 +491,20 @@ function downloadPDF() {
   addText(new Date().toLocaleDateString(), 10, false, [108, 117, 125], false);
   y += 6;
 
+  // The PDF's built-in font covers Western letters and punctuation (curly quotes,
+  // dashes) but not emoji, which would print as garbage: drop those.
+  const clean = s => (s || '').replace(/ /g, ' ')
+    .replace(/[^\n\x20-\x7E¡-ÿŒœŠšŸŽžƒˆ˜–—‘-‚“-„†-•…‰‹›€™]/g, '')
+    .replace(/ {2,}/g, ' ').replace(/ +\n/g, '\n').trim();
+  const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
+
   const reflections = [
+    { label: 'The Ritual Gap, what I got instead:',
+      list: [...document.querySelectorAll('.gap-cell-b.selected')].map(c => clean(c.textContent)) },
     { label: 'The Ritual Gap, what I noticed and what I needed:', id: 'reflection-contrast' },
+    { label: 'What I lost alongside the job:',
+      list: [...document.querySelectorAll('.identity-card.selected')].map(c =>
+        clean(c.querySelector('.card-label')?.textContent) + ': ' + lowerFirst(clean(c.querySelector('.card-desc')?.textContent))) },
     { label: 'Identity losses, what felt heaviest:', id: 'reflection-identity' },
     { label: "The violation I'm still carrying (if applicable):", id: 'reflection-moral-injury' },
     { label: "How I'm actually doing right now:", id: 'reflection-support' },
@@ -500,12 +512,14 @@ function downloadPDF() {
   ];
 
   reflections.forEach(r => {
-    const val = document.getElementById(r.id)?.value?.trim();
-    if (val) {
-      addText(r.label, 11, true, [32, 52, 69], true);
-      addText(val, 10, false, [50, 50, 50], true);
-      y += 4;
-    }
+    const list = (r.list || []).filter(Boolean);
+    const val = r.list ? '' : clean(document.getElementById(r.id)?.value);
+    if (r.list ? !list.length : !val) return;
+    if (y > 255) { doc.addPage(); y = margin; }
+    addText(r.label, 11, true, [32, 52, 69], true);
+    if (r.list) list.forEach(item => addText('-  ' + item, 10, false, [50, 50, 50], true));
+    else addText(val, 10, false, [50, 50, 50], true);
+    y += 4;
   });
 
   const totalPages = doc.getNumberOfPages();
