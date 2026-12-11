@@ -101,6 +101,17 @@ video { width: 100%; border-radius: 8px; display: block; }
 .zoom-callout h3 { color: #fff; font-size: 0.85rem; }
 .zoom-callout p { color: #cfe1e8; font-size: 0.76rem; margin: 4px 0 9px; }
 .zoom-link-btn { display: inline-block; padding: 9px 18px; background: var(--teal); color: #fff; text-decoration: none; border-radius: 6px; font-size: 0.78rem; font-weight: 700; }
+
+/* Kim Paull videos (Restore Your Well-Being) */
+.guide-video { position: relative; flex-shrink: 0; align-self: center; height: min(50vh, 470px); height: min(50dvh, 470px); aspect-ratio: 9 / 16; max-width: 100%; margin: 2px auto 4px; border-radius: 10px; overflow: hidden; background: #000; }
+.guide-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.guide-video .video-play-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(0,0,0,0.30); border: none; padding: 0; cursor: pointer; color: #fff; text-align: center; transition: opacity 0.2s ease; }
+.guide-video .video-play-overlay.hidden { opacity: 0; pointer-events: none; }
+.guide-video .video-play-button { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,0.95); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 26px rgba(0,0,0,0.24); }
+.guide-video .video-play-button svg { width: 22px; height: 22px; fill: #1C3242; }
+.guide-video .video-hint { font-size: 0.68rem; background: rgba(0,0,0,0.55); border-radius: 999px; padding: 4px 10px; }
+.step.guide-video-step { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.step.guide-video-step > * { flex-shrink: 0; }
 </style>
 </head>
 <body>
@@ -122,6 +133,16 @@ video { width: 100%; border-radius: 8px; display: block; }
         <h1>The Grief That Doesn't Look Like Grief</h1>
       </div>
       <div class="step-body">
+        <div class="guide-video" data-guide-video>
+          <video id="time-to-grieve-video" controls playsinline webkit-playsinline preload="metadata" poster="assets/images/time-to-grieve-poster.jpg">
+            <source src="assets/video/time-to-grieve.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+          </video>
+          <button class="video-play-overlay" type="button" aria-label="Play video: Time to Grieve, with Kim Paull">
+            <span class="video-play-button"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+            <span class="video-hint">Tap to play &middot; 4 min</span>
+          </button>
+        </div>
         <p>Welcome back. The fact that you returned, to keep looking honestly at what happened, says something real about your courage.</p>
         <div class="info-box teal">
           <h4>Building on The Loss Is Real</h4>
@@ -374,7 +395,38 @@ video { width: 100%; border-radius: 8px; display: block; }
 const TOTAL = 14;
 let cur = 1;
 
+// Kim Paull videos (Restore Your Well-Being): tap-to-play overlay, paused when the learner changes screen
+function stopGuideVideos() {
+  document.querySelectorAll('[data-guide-video] video').forEach(function (video) {
+    if (!video.paused) video.pause();
+  });
+}
+
+function initGuideVideos() {
+  document.querySelectorAll('[data-guide-video]').forEach(function (wrapper) {
+    const video = wrapper.querySelector('video');
+    const overlay = wrapper.querySelector('.video-play-overlay');
+    if (!video || !overlay) return;
+    const hide = () => overlay.classList.add('hidden');
+    const show = () => overlay.classList.remove('hidden');
+    overlay.addEventListener('click', () => { video.play().then(hide).catch(() => {}); });
+    video.addEventListener('play', hide);
+    video.addEventListener('pause', show);
+    video.addEventListener('ended', show);
+    video.addEventListener('seeking', show);
+    video.addEventListener('seeked', () => { if (!video.paused) hide(); });
+    video.addEventListener('webkitbeginfullscreen', hide);
+    video.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (video.paused || video.ended) { video.play().then(hide).catch(() => {}); } else { video.pause(); }
+    });
+  });
+}
+
+initGuideVideos();
+
 function goTo(n) {
+  stopGuideVideos();
   document.getElementById('step-' + cur).classList.remove('active');
   cur = n;
   document.getElementById('step-' + cur).classList.add('active');
